@@ -14,9 +14,11 @@
         <module name="api-gateway" />
         <module name="eureka-server" />
         <module name="tracking-service" />
-        <module name="security-server" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="security-service" target="17" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
@@ -26,7 +28,7 @@
       <module name="config-server" options="-parameters" />
       <module name="eureka-server" options="-parameters" />
       <module name="paquete-service" options="-parameters" />
-      <module name="security-server" options="-parameters" />
+      <module name="security-service" options="-parameters" />
       <module name="tracking-service" options="-parameters" />
     </option>
   </component>

@@ -10,21 +10,27 @@
 	</parent>
 	<groupId>pe.rodrigo</groupId>
 	<artifactId>api-gateway</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
 	<name>api-gateway</name>
-	<description>api-gateway</description>
-	<url/>
+	<description>Reactive API Gateway and JWT Authentication Filter for RapidoCourier</description>
+	<url>https://github.com/RAgredaIpar/rapidocourier</url>
 	<licenses>
-		<license/>
+		<license>
+			<name>MIT License</name>
+			<url>https://opensource.org/licenses/MIT</url>
+		</license>
 	</licenses>
 	<developers>
-		<developer/>
+		<developer>
+			<id>RAgredaIpar</id>
+			<name>Rodrigo Agreda</name>
+			<url>https://github.com/RAgredaIpar</url>
+		</developer>
 	</developers>
 	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
+		<connection>scm:git:git://github.com/RAgredaIpar/rapidocourier.git</connection>
+		<developerConnection>scm:git:ssh://github.com:RAgredaIpar/rapidocourier.git</developerConnection>
+		<url>https://github.com/RAgredaIpar/rapidocourier</url>
 	</scm>
 	<properties>
 		<java.version>17</java.version>
@@ -45,7 +51,6 @@
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
-			<version>4.3.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

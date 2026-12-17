@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pe.rodrigo.clienteservice.dto.request.ClienteCreateDto;
 import pe.rodrigo.clienteservice.dto.request.ClienteUpdateDto;
 import pe.rodrigo.clienteservice.dto.response.ClienteResponseDto;
@@ -14,7 +15,8 @@ import pe.rodrigo.clienteservice.repository.ClienteRepository;
 import pe.rodrigo.common.exception.DuplicateResourceException;
 import pe.rodrigo.common.exception.EntityNotFoundException;
 import pe.rodrigo.common.exception.ExternalServiceException;
-import pe.rodrigo.common.security.UserContext; // <-- Importamos el contexto
+import pe.rodrigo.common.exception.ForbiddenException;
+import pe.rodrigo.common.security.UserContext;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ClienteService {
 
     private final ClienteRepository clienteRepository;
@@ -31,13 +34,16 @@ public class ClienteService {
     @Value("${reniec.api.token}")
     private String apiToken;
 
+    @Transactional
     public ClienteResponseDto registrarCliente(ClienteCreateDto dto) {
-        if ("CLIENTE".equals(UserContext.getRole())) {
-            throw new IllegalStateException("Acceso denegado: Los clientes no pueden registrar perfiles manualmente.");
-        }
+        validarPermisosEscritura();
 
         if (clienteRepository.existsByEmail(dto.getEmail())) {
             throw new DuplicateResourceException("Ya existe un cliente con el email: " + dto.getEmail());
+        }
+
+        if (clienteRepository.existsByDni(dto.getDni())) {
+            throw new DuplicateResourceException("Ya existe un cliente con el DNI: " + dto.getDni());
         }
 
         ReniecResponse reniecData;
@@ -64,13 +70,16 @@ public class ClienteService {
         return modelMapper.map(guardado, ClienteResponseDto.class);
     }
 
+    @Transactional
     public ClienteResponseDto actualizar(UUID id, ClienteUpdateDto dto) {
-        if ("CLIENTE".equals(UserContext.getRole())) {
-            throw new IllegalStateException("Acceso denegado: Los clientes no pueden actualizar perfiles manualmente.");
-        }
+        validarPermisosEscritura();
 
         Cliente clienteExistente = clienteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("No se puede actualizar, cliente no encontrado"));
+
+        if (clienteRepository.existsByEmailAndIdNot(dto.getEmail(), id)) {
+            throw new DuplicateResourceException("Ya existe otro cliente con el email: " + dto.getEmail());
+        }
 
         clienteExistente.setEmail(dto.getEmail());
         clienteExistente.setTelefono(dto.getTelefono());
@@ -93,26 +102,38 @@ public class ClienteService {
     }
 
     public List<ClienteResponseDto> listarTodos() {
+        validarPermisosEscritura();
         return clienteRepository.findAll().stream()
                 .map(cliente -> modelMapper.map(cliente, ClienteResponseDto.class))
                 .collect(Collectors.toList());
     }
 
     public ClienteResponseDto buscarPorId(UUID id) {
+        if (UserContext.getRole() == null) {
+            throw new ForbiddenException("Acceso denegado: Se requiere autenticación.");
+        }
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cliente no encontrado con ID: " + id));
         return modelMapper.map(cliente, ClienteResponseDto.class);
     }
 
 
+    @Transactional
     public void eliminar(UUID id) {
         if (!"ADMIN".equals(UserContext.getRole())) {
-            throw new IllegalStateException("Acceso denegado: Solo el administrador puede eliminar clientes.");
+            throw new ForbiddenException("Acceso denegado: Solo el administrador puede eliminar clientes.");
         }
 
         if (!clienteRepository.existsById(id)) {
             throw new EntityNotFoundException("No se puede eliminar, cliente no encontrado");
         }
         clienteRepository.deleteById(id);
+    }
+
+    private void validarPermisosEscritura() {
+        String role = UserContext.getRole();
+        if (!"ADMIN".equals(role) && !"OPERADOR".equals(role)) {
+            throw new ForbiddenException("Acceso denegado: Solo ADMIN y OPERADOR pueden gestionar clientes.");
+        }
     }
 }

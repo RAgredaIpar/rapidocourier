@@ -10,21 +10,27 @@
     </parent>
     <groupId>pe.rodrigo</groupId>
     <artifactId>cliente-service</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>cliente-service</name>
-    <description>cliente-service</description>
-    <url/>
+    <description>Customer management and RENIEC identity verification microservice for RapidoCourier</description>
+    <url>https://github.com/RAgredaIpar/rapidocourier</url>
     <licenses>
-        <license/>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+        </license>
     </licenses>
     <developers>
-        <developer/>
+        <developer>
+            <id>RAgredaIpar</id>
+            <name>Rodrigo Agreda</name>
+            <url>https://github.com/RAgredaIpar</url>
+        </developer>
     </developers>
     <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
+        <connection>scm:git:git://github.com/RAgredaIpar/rapidocourier.git</connection>
+        <developerConnection>scm:git:ssh://github.com:RAgredaIpar/rapidocourier.git</developerConnection>
+        <url>https://github.com/RAgredaIpar/rapidocourier</url>
     </scm>
     <properties>
         <java.version>17</java.version>
@@ -79,16 +85,13 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
@@ -97,11 +100,12 @@
         <dependency>
             <groupId>pe.rodrigo</groupId>
             <artifactId>common</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>1.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.modelmapper</groupId>

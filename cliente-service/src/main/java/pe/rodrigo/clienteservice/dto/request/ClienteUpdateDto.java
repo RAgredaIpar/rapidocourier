@@ -17,6 +17,7 @@ public class ClienteUpdateDto {
     @Email(message = "Formato de email inválido")
     private String email;
 
+    @NotBlank(message = "El teléfono es obligatorio")
     @Pattern(regexp = "\\d{7,9}", message = "El teléfono debe tener entre 7 y 9 dígitos")
     private String telefono;
 

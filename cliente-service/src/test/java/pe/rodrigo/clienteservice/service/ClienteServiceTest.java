@@ -15,6 +15,7 @@ import pe.rodrigo.clienteservice.entity.Cliente;
 import pe.rodrigo.clienteservice.feignClient.ReniecClient;
 import pe.rodrigo.clienteservice.repository.ClienteRepository;
 import pe.rodrigo.common.exception.DuplicateResourceException;
+import pe.rodrigo.common.exception.ForbiddenException;
 import pe.rodrigo.common.security.UserContext;
 
 import java.util.UUID;
@@ -109,7 +110,7 @@ class ClienteServiceTest {
         UUID idPrueba = UUID.randomUUID();
         UserContext.setRole("CLIENTE");
 
-        IllegalStateException excepcion = assertThrows(IllegalStateException.class, () -> {
+        ForbiddenException excepcion = assertThrows(ForbiddenException.class, () -> {
             clienteService.eliminar(idPrueba);
         });
 
@@ -127,5 +128,51 @@ class ClienteServiceTest {
         assertNotNull(resultado);
         assertTrue(resultado.isEmpty());
         verify(clienteRepository, times(1)).findAll();
+    }
+
+    @Test
+    void listarTodos_RolCliente_LanzaForbidden() {
+        UserContext.setRole("CLIENTE");
+
+        assertThrows(ForbiddenException.class, () -> clienteService.listarTodos());
+        verify(clienteRepository, never()).findAll();
+    }
+
+    @Test
+    void registrarCliente_DniDuplicado_NoLlamaReniec() {
+        ClienteCreateDto dto = new ClienteCreateDto();
+        dto.setEmail("nuevo@gmail.com");
+        dto.setDni("12345678");
+
+        when(clienteRepository.existsByEmail("nuevo@gmail.com")).thenReturn(false);
+        when(clienteRepository.existsByDni("12345678")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> clienteService.registrarCliente(dto));
+        verifyNoInteractions(reniecClient);
+        verify(clienteRepository, never()).save(any());
+    }
+
+    @Test
+    void registrarCliente_RolNuloOCliente_BloqueaAcceso() {
+        UserContext.clear();
+        ClienteCreateDto dto = new ClienteCreateDto();
+        assertThrows(ForbiddenException.class, () -> clienteService.registrarCliente(dto));
+
+        UserContext.setRole("CLIENTE");
+        assertThrows(ForbiddenException.class, () -> clienteService.registrarCliente(dto));
+        verifyNoInteractions(reniecClient, clienteRepository);
+    }
+
+    @Test
+    void actualizar_EmailDeOtroCliente_LanzaExcepcion() {
+        UUID id = UUID.randomUUID();
+        pe.rodrigo.clienteservice.dto.request.ClienteUpdateDto dto = new pe.rodrigo.clienteservice.dto.request.ClienteUpdateDto();
+        dto.setEmail("ocupado@gmail.com");
+
+        when(clienteRepository.findById(id)).thenReturn(java.util.Optional.of(new Cliente()));
+        when(clienteRepository.existsByEmailAndIdNot("ocupado@gmail.com", id)).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> clienteService.actualizar(id, dto));
+        verify(clienteRepository, never()).save(any());
     }
 }

@@ -3,3 +3,16 @@ spring:
     name: tracking-service
   config:
     import: optional:configserver:http://localhost:8888
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      paqueteCB:
+        ignoreExceptions:
+          - pe.rodrigo.common.exception.ForbiddenException
+          - pe.rodrigo.common.exception.EntityNotFoundException
+          - java.lang.IllegalStateException
+          - feign.FeignException$Forbidden
+          - feign.FeignException$NotFound
+          - feign.FeignException$Conflict
+          - feign.FeignException$BadRequest

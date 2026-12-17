@@ -10,9 +10,11 @@ public class PaqueteRequestDto {
     @NotBlank(message = "La descripción es requerida")
     private String descripcion;
 
+    @NotNull(message = "El peso es obligatorio")
     @Positive(message = "El peso debe ser mayor a 0")
     private Double pesoKg;
 
+    @NotNull(message = "El valor declarado es obligatorio")
     @PositiveOrZero(message = "El valor declarado no puede ser negativo")
     private Double valorDeclarado;
 

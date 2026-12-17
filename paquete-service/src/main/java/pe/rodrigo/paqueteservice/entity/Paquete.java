@@ -38,7 +38,7 @@ public class Paquete extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private EstadoPaquete estado;
 
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "paquetes_categorias",
             joinColumns = @JoinColumn(name = "paquete_id"),

@@ -101,4 +101,133 @@ class PaqueteServiceTest {
 
         verify(paqueteRepository, never()).save(any(Paquete.class));
     }
+
+    @Test
+    void crearPaquete_ClienteServiceFalla_AbortaSinGuardarDummy() {
+        pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto dto = new pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto();
+        dto.setRemitenteId(UUID.randomUUID());
+        dto.setDestinatarioId(UUID.randomUUID());
+        dto.setPesoKg(2.0);
+        dto.setValorDeclarado(100.0);
+
+        when(clienteClient.buscarPorId(dto.getRemitenteId())).thenThrow(new RuntimeException("Connection refused"));
+
+        assertThrows(pe.rodrigo.common.exception.ExternalServiceException.class, () -> paqueteService.crearPaquete(dto));
+        verify(paqueteRepository, never()).save(any());
+        verifyNoInteractions(trackingClient);
+    }
+
+    @Test
+    void crearPaquete_Exitoso_CalculaTarifaYRegistraTracking() {
+        UUID remId = UUID.randomUUID();
+        UUID destId = UUID.randomUUID();
+        pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto dto = new pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto();
+        dto.setRemitenteId(remId);
+        dto.setDestinatarioId(destId);
+        dto.setPesoKg(2.0);
+        dto.setValorDeclarado(100.0);
+        dto.setSucursalOrigen("Lima");
+        dto.setSucursalDestino("Trujillo");
+
+        pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto rem = new pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto();
+        rem.setNombres("Juan");
+        rem.setApellidos("Perez");
+        rem.setEmail("juan@test.com");
+
+        pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto dest = new pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto();
+        dest.setNombres("Ana");
+        dest.setApellidos("Lopez");
+        dest.setEmail("ana@test.com");
+
+        Paquete mapped = new Paquete();
+        mapped.setSucursalOrigen("Lima");
+        mapped.setValorDeclarado(100.0);
+        Paquete saved = new Paquete();
+        saved.setId(UUID.randomUUID());
+        saved.setEstado(EstadoPaquete.REGISTRADO);
+        saved.setSucursalOrigen("Lima");
+
+        when(clienteClient.buscarPorId(remId)).thenReturn(pe.rodrigo.common.dto.ApiResponse.success("OK", rem));
+        when(clienteClient.buscarPorId(destId)).thenReturn(pe.rodrigo.common.dto.ApiResponse.success("OK", dest));
+        when(modelMapper.map(dto, Paquete.class)).thenReturn(mapped);
+        when(paqueteRepository.save(mapped)).thenReturn(saved);
+        when(modelMapper.map(saved, PaqueteResponseDto.class)).thenReturn(new PaqueteResponseDto());
+
+        PaqueteResponseDto res = paqueteService.crearPaquete(dto);
+
+        assertNotNull(res);
+        assertEquals(20.0, mapped.getCostoEnvio());
+        verify(trackingClient, times(1)).registrarEventoInicial(any());
+    }
+
+    @Test
+    void buscarPorTexto_RolCliente_FiltraSoloSusPaquetes() {
+        UserContext.setRole("CLIENTE");
+        UserContext.setEmail("mio@test.com");
+
+        Paquete mio = new Paquete();
+        mio.setRemitenteEmail("mio@test.com");
+        Paquete ajeno = new Paquete();
+        ajeno.setRemitenteEmail("otro@test.com");
+        ajeno.setDestinatarioEmail("tercero@test.com");
+
+        when(paqueteRepository.buscarPorTextoParcial("RC-")).thenReturn(java.util.List.of(mio, ajeno));
+        when(modelMapper.map(mio, PaqueteResponseDto.class)).thenReturn(new PaqueteResponseDto());
+
+        java.util.List<PaqueteResponseDto> res = paqueteService.buscarPorTexto("RC-");
+
+        assertEquals(1, res.size());
+    }
+
+    @Test
+    void crearPaquete_RemitenteIgualDestinatario_LanzaIllegalState() {
+        UUID mismoId = UUID.randomUUID();
+        pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto dto = new pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto();
+        dto.setRemitenteId(mismoId);
+        dto.setDestinatarioId(mismoId);
+
+        assertThrows(IllegalStateException.class, () -> paqueteService.crearPaquete(dto));
+        verifyNoInteractions(clienteClient, paqueteRepository, trackingClient);
+    }
+
+    @Test
+    void crearPaquete_CategoriaInexistente_LanzaEntityNotFound() {
+        UUID remId = UUID.randomUUID();
+        UUID destId = UUID.randomUUID();
+        UUID catInexistente = UUID.randomUUID();
+        pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto dto = new pe.rodrigo.paqueteservice.dto.request.PaqueteRequestDto();
+        dto.setRemitenteId(remId);
+        dto.setDestinatarioId(destId);
+        dto.setPesoKg(2.0);
+        dto.setValorDeclarado(100.0);
+        dto.setCategoriaIds(java.util.Set.of(catInexistente));
+
+        pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto rem = new pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto();
+        rem.setNombres("Juan");
+        rem.setApellidos("Perez");
+        rem.setEmail("juan@test.com");
+
+        pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto dest = new pe.rodrigo.paqueteservice.dto.response.ClienteInfoResponseDto();
+        dest.setNombres("Ana");
+        dest.setApellidos("Lopez");
+        dest.setEmail("ana@test.com");
+
+        when(clienteClient.buscarPorId(remId)).thenReturn(pe.rodrigo.common.dto.ApiResponse.success("OK", rem));
+        when(clienteClient.buscarPorId(destId)).thenReturn(pe.rodrigo.common.dto.ApiResponse.success("OK", dest));
+        when(modelMapper.map(dto, Paquete.class)).thenReturn(new Paquete());
+        when(categoriaRepository.findAllById(dto.getCategoriaIds())).thenReturn(java.util.List.of());
+
+        assertThrows(pe.rodrigo.common.exception.EntityNotFoundException.class, () -> paqueteService.crearPaquete(dto));
+        verify(paqueteRepository, never()).save(any());
+        verifyNoInteractions(trackingClient);
+    }
+
+    @Test
+    void eliminarPaquete_NoExiste_LanzaEntityNotFound() {
+        UUID id = UUID.randomUUID();
+        when(paqueteRepository.existsById(id)).thenReturn(false);
+
+        assertThrows(pe.rodrigo.common.exception.EntityNotFoundException.class, () -> paqueteService.eliminarPaquete(id));
+        verify(paqueteRepository, never()).deleteById(any());
+    }
 }

@@ -1,5 +1,6 @@
 package pe.rodrigo.trackingservice.dto.request;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import pe.rodrigo.trackingservice.entity.EstadoTracking;
@@ -14,7 +15,7 @@ public class TrackingRequestDto {
     @NotNull(message = "El estado es obligatorio")
     private EstadoTracking estado;
 
-    @NotNull(message = "La ubicación actual es obligatoria")
+    @NotBlank(message = "La ubicación actual es obligatoria")
     private String ubicacionActual;
 
     private String observacion;

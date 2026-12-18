@@ -1,0 +1,21 @@
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Maven / Java
+target/
+*.class
+*.log
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+
+# Environment variables (keep .env.example)
+.env
+.env.*
+!.env.example

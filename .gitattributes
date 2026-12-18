@@ -1,0 +1,2 @@
+# Mark frontend files as vendored so GitHub displays Java as primary language
+rapidocourier-frontend/** linguist-vendored
